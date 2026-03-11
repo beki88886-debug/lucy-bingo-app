@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Bingo Game"
+version = "1.0.0"
+id = "artifacts/bingo-game"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 20043
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/bingo-game run dev"
+
+[services.env]
+PORT = "20043"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/bingo-game", "run", "build"]
+publicDir = "artifacts/bingo-game/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

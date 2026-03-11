@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-display: 'Outfit', sans-serif;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-border: hsl(var(--border));
+  --color-ring: hsl(var(--ring));
+}
+
+:root {
+  /* Vibrant Dark Theme for Bingo / Lotto App */
+  --background: 260 50% 12%; /* Deep rich indigo */
+  --foreground: 0 0% 100%;
+  
+  --primary: 43 100% 50%; /* Vibrant Gold/Yellow */
+  --primary-foreground: 260 50% 12%; 
+  
+  --secondary: 270 50% 25%; /* Lighter purple */
+  --secondary-foreground: 0 0% 100%;
+  
+  --accent: 160 100% 45%; /* Neon mint green for wins */
+  --accent-foreground: 260 50% 12%;
+  
+  --destructive: 345 85% 55%; /* Neon pink/red */
+  --destructive-foreground: 0 0% 100%;
+  
+  --card: 265 45% 18%;
+  --card-foreground: 0 0% 100%;
+  
+  --border: 265 40% 30%;
+  --ring: 43 100% 50%;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased font-sans overflow-x-hidden;
+    background-image: 
+      radial-gradient(circle at 50% 0%, hsl(270 50% 25% / 0.5) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, hsl(345 85% 55% / 0.15) 0%, transparent 40%),
+      radial-gradient(circle at 20% 80%, hsl(160 100% 45% / 0.1) 0%, transparent 40%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply font-bold tracking-tight;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+  
+  .text-glow {
+    text-shadow: 0 0 20px currentColor;
+  }
+
+  .dauber-mark {
+    background: radial-gradient(circle, rgba(255,42,109,1) 0%, rgba(255,42,109,0.85) 60%, rgba(255,42,109,0) 100%);
+    mix-blend-mode: multiply;
+  }
+  
+  /* Modern scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.2);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.5);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary));
+  }
+}
