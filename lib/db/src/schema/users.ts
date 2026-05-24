@@ -13,6 +13,7 @@ export const usersTable = pgTable("users", {
   is_premium: boolean("is_premium").notNull().default(false),
   referral_code: text("referral_code").notNull().unique(),
   referred_by: text("referred_by"),
+  is_banned: boolean("is_banned").notNull().default(false),
   last_active: timestamp("last_active", { withTimezone: true }).notNull().defaultNow(),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

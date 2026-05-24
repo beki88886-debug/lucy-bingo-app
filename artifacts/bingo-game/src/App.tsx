@@ -11,6 +11,7 @@ import Lobby from "@/pages/Lobby";
 import Game from "@/pages/Game";
 import Wallet from "@/pages/Wallet";
 import Admin from "@/pages/Admin";
+import AdminPanel from "@/pages/AdminPanel";
 import Referral from "@/pages/Referral";
 import Rules from "@/pages/Rules";
 import Profile from "@/pages/Profile";
@@ -23,7 +24,7 @@ const queryClient = new QueryClient({
 
 const MOCK_USER = { id: "123456789", username: "TestPlayer", first_name: "Test" };
 
-function AppContent() {
+function MainApp() {
   const { setUser, setTelegramId, setRegistered } = useStore();
   const registerMutation = useRegisterUser();
 
@@ -52,7 +53,6 @@ function AppContent() {
             setRegistered(true);
           },
           onError: () => {
-            // Allow app to proceed even if registration temporarily fails
             setRegistered(true);
           },
         }
@@ -79,6 +79,18 @@ function AppContent() {
         </Route>
       </Switch>
     </Layout>
+  );
+}
+
+function AppContent() {
+  return (
+    <Switch>
+      {/* Standalone admin panel — completely outside Layout, no Telegram chrome */}
+      <Route path="/admin-secure-panel" component={AdminPanel} />
+
+      {/* Regular Telegram mini-app */}
+      <Route component={MainApp} />
+    </Switch>
   );
 }
 
