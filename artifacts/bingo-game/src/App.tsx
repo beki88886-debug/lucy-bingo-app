@@ -1,43 +1,94 @@
+import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "sonner";
+import { useRegisterUser } from "@workspace/api-client-react";
+import { useStore } from "@/store";
 
-import PlayerHome from "./pages/PlayerHome";
-import AdminDashboard from "./pages/AdminDashboard";
-import NotFound from "./pages/not-found";
+import { Layout } from "@/components/Layout";
+import Home from "@/pages/Home";
+import Lobby from "@/pages/Lobby";
+import Game from "@/pages/Game";
+import Wallet from "@/pages/Wallet";
+import Admin from "@/pages/Admin";
+import Referral from "@/pages/Referral";
+import Rules from "@/pages/Rules";
+import Profile from "@/pages/Profile";
 
-// Initialize React Query Client
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 1,
-    },
+    queries: { refetchOnWindowFocus: false, retry: 1 },
   },
 });
 
-function Router() {
+const MOCK_USER = { id: "123456789", username: "TestPlayer", first_name: "Test" };
+
+function AppContent() {
+  const { setUser, setTelegramId, setRegistered } = useStore();
+  const registerMutation = useRegisterUser();
+
+  useEffect(() => {
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    document.documentElement.classList.add("dark");
+
+    const tgUser = tg?.initDataUnsafe?.user ?? MOCK_USER;
+
+    if (tgUser?.id) {
+      const telegramId = String(tgUser.id);
+      setTelegramId(telegramId);
+
+      registerMutation.mutate(
+        {
+          data: {
+            telegram_id: telegramId,
+            username: tgUser.username || `User${telegramId}`,
+            full_name: `${tgUser.first_name || ""} ${tgUser.last_name || ""}`.trim(),
+          },
+        },
+        {
+          onSuccess: (res) => {
+            setUser(res.user);
+            setRegistered(true);
+          },
+          onError: () => {
+            // Allow app to proceed even if registration temporarily fails
+            setRegistered(true);
+          },
+        }
+      );
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <Switch>
-      <Route path="/" component={PlayerHome} />
-      <Route path="/admin" component={AdminDashboard} />
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/room/:roomId" component={Lobby} />
+        <Route path="/game/:roundId" component={Game} />
+        <Route path="/wallet" component={Wallet} />
+        <Route path="/admin" component={Admin} />
+        <Route path="/referral" component={Referral} />
+        <Route path="/rules" component={Rules} />
+        <Route path="/profile" component={Profile} />
+        <Route>
+          <div className="flex items-center justify-center h-full text-white">
+            404 — Page not found
+          </div>
+        </Route>
+      </Switch>
+    </Layout>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+        <AppContent />
+      </WouterRouter>
+      <Toaster theme="dark" position="top-center" richColors />
     </QueryClientProvider>
   );
 }
-
-export default App;

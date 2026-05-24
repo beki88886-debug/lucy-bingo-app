@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "SwAxf1N5xCZE0-t8dsDMF"
+uri = "file://artifacts/bingo-game/public/images/hero-bg.png"
+type = "image"
+title = "hero-bg.png"
+
+[[generated]]
+id = "EVrUHiiGw7JiKHYAdOnvb"
+uri = "file://artifacts/bingo-game/public/images/logo.png"
+type = "image"
+title = "logo.png"

@@ -1,27 +1,25 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
-  description: Bingo Game API
+  version: 0.2.0
+  description: Lucy Bingo (ሉሲ ቢንጎ) API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
-  - name: user
-    description: User operations
-  - name: admin
-    description: Admin operations
+  - name: auth
+  - name: wallet
+  - name: rooms
   - name: game
-    description: Game operations
+  - name: admin
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -30,237 +28,427 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
-  /user/join:
+  # ─── AUTH ────────────────────────────────────────────────────────────────
+  /auth/register:
     post:
-      operationId: joinUser
-      tags: [user]
-      summary: Register or get user
+      operationId: registerUser
+      tags: [auth]
+      summary: Register or login via Telegram initData
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/JoinUserRequest"
+              $ref: "#/components/schemas/RegisterRequest"
       responses:
         "200":
-          description: User info
+          description: User + token
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserInfo"
+                $ref: "#/components/schemas/AuthResponse"
 
-  /user/card:
+  /auth/me:
     get:
-      operationId: getUserCard
-      tags: [user]
-      summary: Get a bingo card for the user
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
       parameters:
-        - name: user_id
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: card_id
-          in: query
-          required: false
-          schema:
-            type: integer
+        - $ref: "#/components/parameters/AuthHeader"
       responses:
         "200":
-          description: Bingo card
+          description: User profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BingoCard"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /user/buy-card:
+  # ─── WALLET ──────────────────────────────────────────────────────────────
+  /wallet/deposit:
     post:
-      operationId: buyCard
-      tags: [user]
-      summary: Purchase a bingo card
+      operationId: submitDeposit
+      tags: [wallet]
+      summary: Submit a deposit request with SMS verification text
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BuyCardRequest"
+              $ref: "#/components/schemas/DepositRequest"
       responses:
         "200":
-          description: Purchase result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BuyCardResponse"
-
-  /user/withdraw:
-    post:
-      operationId: withdrawRequest
-      tags: [user]
-      summary: Request withdrawal
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WithdrawRequest"
-      responses:
-        "200":
-          description: Withdrawal result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WithdrawResponse"
-
-  /user/check-win:
-    post:
-      operationId: checkWin
-      tags: [user]
-      summary: Check if user has won
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CheckWinRequest"
-      responses:
-        "200":
-          description: Win check result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CheckWinResponse"
-
-  /game/called-numbers:
-    get:
-      operationId: getCalledNumbers
-      tags: [game]
-      summary: Get all called numbers
-      responses:
-        "200":
-          description: Called numbers list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CalledNumbersResponse"
-
-  /game/cards:
-    get:
-      operationId: getAllCards
-      tags: [game]
-      summary: Get available cards list
-      responses:
-        "200":
-          description: Cards list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CardsListResponse"
-
-  /admin/call:
-    post:
-      operationId: adminCallNumber
-      tags: [admin]
-      summary: Call a new random number
-      responses:
-        "200":
-          description: New number called
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CallNumberResponse"
-
-  /admin/reset:
-    post:
-      operationId: adminReset
-      tags: [admin]
-      summary: Reset the game (clear all called numbers)
-      responses:
-        "200":
-          description: Game reset
+          description: Deposit submitted
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
-  /admin/approve-deposit:
+  /wallet/withdraw:
     post:
-      operationId: approveDeposit
-      tags: [admin]
-      summary: Approve a user deposit of 100 ETB
+      operationId: submitWithdrawal
+      tags: [wallet]
+      summary: Submit a withdrawal request
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ApproveDepositRequest"
+              $ref: "#/components/schemas/WithdrawalRequest"
       responses:
         "200":
-          description: Deposit approved
+          description: Withdrawal submitted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApproveDepositResponse"
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /wallet/transactions:
+    get:
+      operationId: getTransactions
+      tags: [wallet]
+      summary: Get user transaction history
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+      responses:
+        "200":
+          description: Transactions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionsResponse"
+
+  /wallet/referral:
+    get:
+      operationId: getReferralInfo
+      tags: [wallet]
+      summary: Get referral link and earnings
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+      responses:
+        "200":
+          description: Referral info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralResponse"
+
+  # ─── ROOMS ───────────────────────────────────────────────────────────────
+  /rooms:
+    get:
+      operationId: getRooms
+      tags: [rooms]
+      summary: List all active rooms by bet amount
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+      responses:
+        "200":
+          description: Rooms list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomsResponse"
+
+  /rooms/{roomId}/cards:
+    get:
+      operationId: getRoomCards
+      tags: [rooms]
+      summary: Get card availability for a room
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cards grid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomCardsResponse"
+
+  /rooms/{roomId}/select-card:
+    post:
+      operationId: selectCard
+      tags: [rooms]
+      summary: Select a card for a room
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelectCardRequest"
+      responses:
+        "200":
+          description: Card selected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelectCardResponse"
+
+  /rooms/{roomId}/leave:
+    post:
+      operationId: leaveRoom
+      tags: [rooms]
+      summary: Leave a room and release cards
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Left room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ─── GAME ────────────────────────────────────────────────────────────────
+  /game/{roundId}/state:
+    get:
+      operationId: getGameState
+      tags: [game]
+      summary: Get current game round state
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+        - name: roundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameStateResponse"
+
+  /game/{roundId}/claim-bingo:
+    post:
+      operationId: claimBingo
+      tags: [game]
+      summary: Manually claim BINGO
+      parameters:
+        - $ref: "#/components/parameters/AuthHeader"
+        - name: roundId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimBingoRequest"
+      responses:
+        "200":
+          description: Bingo claim result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimBingoResponse"
+
+  # ─── ADMIN ───────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Dashboard stats
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatsResponse"
+
+  /admin/deposits:
+    get:
+      operationId: adminGetDeposits
+      tags: [admin]
+      summary: Get all deposits (pending first)
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+      responses:
+        "200":
+          description: Deposits list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDepositsResponse"
+
+  /admin/deposits/{id}/approve:
+    post:
+      operationId: adminApproveDeposit
+      tags: [admin]
+      summary: Approve a deposit
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/deposits/{id}/reject:
+    post:
+      operationId: adminRejectDeposit
+      tags: [admin]
+      summary: Reject a deposit
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/withdrawals:
+    get:
+      operationId: adminGetWithdrawals
+      tags: [admin]
+      summary: Get all withdrawal requests
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+      responses:
+        "200":
+          description: Withdrawals list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWithdrawalsResponse"
+
+  /admin/withdrawals/{id}/approve:
+    post:
+      operationId: adminApproveWithdrawal
+      tags: [admin]
+      summary: Approve a withdrawal
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/withdrawals/{id}/reject:
+    post:
+      operationId: adminRejectWithdrawal
+      tags: [admin]
+      summary: Reject a withdrawal
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
 
   /admin/users:
     get:
       operationId: adminGetUsers
       tags: [admin]
       summary: Get all users
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
       responses:
         "200":
-          description: User list
+          description: Users list
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UsersListResponse"
+                $ref: "#/components/schemas/AdminUsersResponse"
 
-  /admin/withdraw-requests:
+  /admin/games:
     get:
-      operationId: getWithdrawRequests
+      operationId: adminGetGames
       tags: [admin]
-      summary: Get pending withdrawal requests
+      summary: Get game history
+      parameters:
+        - $ref: "#/components/parameters/AdminHeader"
       responses:
         "200":
-          description: Withdrawal requests
+          description: Games history
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WithdrawRequestsListResponse"
-
-  /admin/approve-withdraw:
-    post:
-      operationId: approveWithdraw
-      tags: [admin]
-      summary: Approve a withdrawal request
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApproveWithdrawRequest"
-      responses:
-        "200":
-          description: Withdrawal approved
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessResponse"
+                $ref: "#/components/schemas/AdminGamesResponse"
 
 components:
+  parameters:
+    AuthHeader:
+      name: x-user-id
+      in: header
+      required: true
+      schema:
+        type: string
+    AdminHeader:
+      name: x-admin-key
+      in: header
+      required: true
+      schema:
+        type: string
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     ErrorResponse:
       type: object
@@ -269,9 +457,7 @@ components:
           type: string
         message:
           type: string
-      required:
-        - status
-        - message
+      required: [status, message]
 
     SuccessResponse:
       type: object
@@ -280,43 +466,236 @@ components:
           type: string
         message:
           type: string
-      required:
-        - status
+      required: [status]
 
-    JoinUserRequest:
+    RegisterRequest:
       type: object
       properties:
-        user_id:
+        telegram_id:
           type: string
         username:
           type: string
-      required:
-        - user_id
+        full_name:
+          type: string
+        referral_code:
+          type: string
+          nullable: true
+      required: [telegram_id, username]
 
-    UserInfo:
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required: [token, user]
+
+    UserProfile:
       type: object
       properties:
         id:
           type: integer
-        user_id:
+        telegram_id:
           type: string
         username:
           type: string
-        balance:
+        full_name:
+          type: string
+        real_balance:
           type: number
-        bonus:
+        bonus_balance:
           type: number
-        has_deposited:
+        lifetime_deposit:
+          type: number
+        is_premium:
           type: boolean
+        referral_code:
+          type: string
+        created_at:
+          type: string
       required:
         - id
-        - user_id
+        - telegram_id
         - username
-        - balance
-        - bonus
-        - has_deposited
+        - full_name
+        - real_balance
+        - bonus_balance
+        - lifetime_deposit
+        - is_premium
+        - referral_code
+        - created_at
 
-    BingoCard:
+    DepositRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+        method:
+          type: string
+          enum: [telebirr, cbe]
+        sms_text:
+          type: string
+      required: [amount, method, sms_text]
+
+    WithdrawalRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+        phone_number:
+          type: string
+      required: [amount, phone_number]
+
+    TransactionItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+        description:
+          type: string
+        created_at:
+          type: string
+      required: [id, type, amount, status, description, created_at]
+
+    TransactionsResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionItem"
+      required: [transactions]
+
+    ReferralResponse:
+      type: object
+      properties:
+        referral_code:
+          type: string
+        referral_link:
+          type: string
+        total_referrals:
+          type: integer
+        active_referrals:
+          type: integer
+        total_earned:
+          type: number
+        referrals:
+          type: array
+          items:
+            type: object
+            properties:
+              username:
+                type: string
+              joined_at:
+                type: string
+              is_active:
+                type: boolean
+              earned:
+                type: number
+            required: [username, joined_at, is_active, earned]
+      required:
+        - referral_code
+        - referral_link
+        - total_referrals
+        - active_referrals
+        - total_earned
+        - referrals
+
+    RoomInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        bet_amount:
+          type: integer
+        player_count:
+          type: integer
+        max_concurrent:
+          type: integer
+        status:
+          type: string
+          enum: [waiting, starting, in_progress]
+        timer_seconds:
+          type: integer
+          nullable: true
+        pot:
+          type: number
+      required:
+        - id
+        - bet_amount
+        - player_count
+        - max_concurrent
+        - status
+        - pot
+
+    RoomsResponse:
+      type: object
+      properties:
+        rooms:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoomInfo"
+      required: [rooms]
+
+    CardInfo:
+      type: object
+      properties:
+        card_id:
+          type: integer
+        is_taken:
+          type: boolean
+        owner_id:
+          type: string
+          nullable: true
+      required: [card_id, is_taken]
+
+    RoomCardsResponse:
+      type: object
+      properties:
+        room_id:
+          type: string
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/CardInfo"
+        my_selected_cards:
+          type: array
+          items:
+            type: integer
+        timer_seconds:
+          type: integer
+          nullable: true
+      required: [room_id, cards, my_selected_cards]
+
+    SelectCardRequest:
+      type: object
+      properties:
+        card_id:
+          type: integer
+      required: [card_id]
+
+    SelectCardResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        card_id:
+          type: integer
+        card_data:
+          $ref: "#/components/schemas/BingoCardData"
+        message:
+          type: string
+          nullable: true
+      required: [status, card_id, card_data]
+
+    BingoCardData:
       type: object
       properties:
         id:
@@ -351,85 +730,18 @@ components:
             oneOf:
               - type: integer
               - type: string
-      required:
-        - id
-        - B
-        - I
-        - N
-        - G
-        - O
+      required: [id, B, I, N, G, O]
 
-    BuyCardRequest:
+    GameStateResponse:
       type: object
       properties:
-        user_id:
+        round_id:
           type: string
-        card_id:
-          type: integer
-      required:
-        - user_id
-        - card_id
-
-    BuyCardResponse:
-      type: object
-      properties:
+        room_id:
+          type: string
         status:
           type: string
-        message:
-          type: string
-        card:
-          $ref: "#/components/schemas/BingoCard"
-        new_balance:
-          type: number
-      required:
-        - status
-
-    WithdrawRequest:
-      type: object
-      properties:
-        user_id:
-          type: string
-        amount:
-          type: number
-      required:
-        - user_id
-
-    WithdrawResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-      required:
-        - status
-        - message
-
-    CheckWinRequest:
-      type: object
-      properties:
-        user_id:
-          type: string
-        card_id:
-          type: integer
-      required:
-        - user_id
-        - card_id
-
-    CheckWinResponse:
-      type: object
-      properties:
-        won:
-          type: boolean
-        message:
-          type: string
-      required:
-        - won
-        - message
-
-    CalledNumbersResponse:
-      type: object
-      properties:
+          enum: [waiting, active, finished]
         called_numbers:
           type: array
           items:
@@ -437,82 +749,101 @@ components:
         last_called:
           type: integer
           nullable: true
-      required:
-        - called_numbers
-
-    CardsListResponse:
-      type: object
-      properties:
-        cards:
+        my_cards:
           type: array
           items:
-            type: integer
-        total:
+            $ref: "#/components/schemas/BingoCardData"
+        player_count:
           type: integer
-      required:
-        - cards
-        - total
-
-    CallNumberResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        new_number:
-          type: integer
-          nullable: true
-        history:
-          type: array
-          items:
-            type: integer
-        message:
-          type: string
-          nullable: true
-      required:
-        - status
-
-    ApproveDepositRequest:
-      type: object
-      properties:
-        user_id:
-          type: string
-      required:
-        - user_id
-
-    ApproveDepositResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        new_balance:
+        pot:
           type: number
-        message:
+        bet_amount:
+          type: integer
+        winner_id:
           type: string
           nullable: true
+        winner_username:
+          type: string
+          nullable: true
+        house_cut:
+          type: number
       required:
+        - round_id
+        - room_id
         - status
+        - called_numbers
+        - my_cards
+        - player_count
+        - pot
+        - bet_amount
+        - house_cut
 
-    UsersListResponse:
+    ClaimBingoRequest:
       type: object
       properties:
-        users:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserInfo"
-      required:
-        - users
+        card_id:
+          type: integer
+      required: [card_id]
 
-    WithdrawRequestItem:
+    ClaimBingoResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        message:
+          type: string
+        prize:
+          type: number
+          nullable: true
+      required: [valid, message]
+
+    AdminStatsResponse:
+      type: object
+      properties:
+        total_users:
+          type: integer
+        active_users_today:
+          type: integer
+        total_real_balance:
+          type: number
+        total_bonus_balance:
+          type: number
+        pending_deposits:
+          type: integer
+        pending_withdrawals:
+          type: integer
+        house_cut_total:
+          type: number
+        active_rooms:
+          type: integer
+        total_rounds_today:
+          type: integer
+      required:
+        - total_users
+        - active_users_today
+        - total_real_balance
+        - total_bonus_balance
+        - pending_deposits
+        - pending_withdrawals
+        - house_cut_total
+        - active_rooms
+        - total_rounds_today
+
+    DepositItem:
       type: object
       properties:
         id:
           type: integer
         user_id:
-          type: string
+          type: integer
         username:
           type: string
         amount:
           type: number
+        method:
+          type: string
+        sms_text:
+          type: string
         status:
           type: string
         created_at:
@@ -522,23 +853,148 @@ components:
         - user_id
         - username
         - amount
+        - method
+        - sms_text
         - status
         - created_at
 
-    WithdrawRequestsListResponse:
+    AdminDepositsResponse:
       type: object
       properties:
-        requests:
+        deposits:
           type: array
           items:
-            $ref: "#/components/schemas/WithdrawRequestItem"
-      required:
-        - requests
+            $ref: "#/components/schemas/DepositItem"
+      required: [deposits]
 
-    ApproveWithdrawRequest:
+    WithdrawalItem:
       type: object
       properties:
-        request_id:
+        id:
           type: integer
+        user_id:
+          type: integer
+        username:
+          type: string
+        amount:
+          type: number
+        phone_number:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
       required:
-        - request_id
+        - id
+        - user_id
+        - username
+        - amount
+        - phone_number
+        - status
+        - created_at
+
+    AdminWithdrawalsResponse:
+      type: object
+      properties:
+        withdrawals:
+          type: array
+          items:
+            $ref: "#/components/schemas/WithdrawalItem"
+      required: [withdrawals]
+
+    AdminUserItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        telegram_id:
+          type: string
+        username:
+          type: string
+        full_name:
+          type: string
+        real_balance:
+          type: number
+        bonus_balance:
+          type: number
+        lifetime_deposit:
+          type: number
+        is_premium:
+          type: boolean
+        referral_count:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - id
+        - telegram_id
+        - username
+        - full_name
+        - real_balance
+        - bonus_balance
+        - lifetime_deposit
+        - is_premium
+        - referral_count
+        - created_at
+
+    AdminUsersResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserItem"
+        total:
+          type: integer
+      required: [users, total]
+
+    GameHistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        round_id:
+          type: string
+        room_id:
+          type: string
+        bet_amount:
+          type: integer
+        player_count:
+          type: integer
+        pot:
+          type: number
+        house_cut:
+          type: number
+        winner_username:
+          type: string
+          nullable: true
+        prize:
+          type: number
+          nullable: true
+        balls_called:
+          type: integer
+        finished_at:
+          type: string
+      required:
+        - id
+        - round_id
+        - room_id
+        - bet_amount
+        - player_count
+        - pot
+        - house_cut
+        - balls_called
+        - finished_at
+
+    AdminGamesResponse:
+      type: object
+      properties:
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameHistoryItem"
+        total:
+          type: integer
+        total_house_cut:
+          type: number
+      required: [games, total, total_house_cut]

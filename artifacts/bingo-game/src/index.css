@@ -22,37 +22,41 @@
 }
 
 :root {
-  /* Vibrant Dark Theme for Bingo / Lotto App */
-  --background: 260 50% 12%; /* Deep rich indigo */
-  --foreground: 0 0% 100%;
+  /* Vibrant Dark Theme for Lucy Bingo */
+  --background: 220 25% 6%; /* Deep rich navy/black */
+  --foreground: 0 0% 95%;
   
-  --primary: 43 100% 50%; /* Vibrant Gold/Yellow */
-  --primary-foreground: 260 50% 12%; 
+  --primary: 32 100% 52%; /* Vibrant Neon Orange / Gold */
+  --primary-foreground: 0 0% 5%; 
   
-  --secondary: 270 50% 25%; /* Lighter purple */
-  --secondary-foreground: 0 0% 100%;
+  --secondary: 220 18% 16%; /* Lighter navy panel */
+  --secondary-foreground: 0 0% 85%;
   
-  --accent: 160 100% 45%; /* Neon mint green for wins */
-  --accent-foreground: 260 50% 12%;
+  --muted: 220 18% 13%;
+  --muted-foreground: 220 10% 55%;
   
-  --destructive: 345 85% 55%; /* Neon pink/red */
-  --destructive-foreground: 0 0% 100%;
+  --accent: 32 100% 52%; /* Neon orange highlight */
+  --accent-foreground: 0 0% 5%;
   
-  --card: 265 45% 18%;
-  --card-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%; /* Neon red */
+  --destructive-foreground: 0 0% 98%;
   
-  --border: 265 40% 30%;
-  --ring: 43 100% 50%;
+  --card: 220 22% 10%;
+  --card-foreground: 0 0% 90%;
+  
+  --border: 220 18% 16%;
+  --ring: 32 100% 52%;
 }
 
 @layer base {
   body {
     @apply bg-background text-foreground antialiased font-sans overflow-x-hidden;
     background-image: 
-      radial-gradient(circle at 50% 0%, hsl(270 50% 25% / 0.5) 0%, transparent 50%),
-      radial-gradient(circle at 80% 80%, hsl(345 85% 55% / 0.15) 0%, transparent 40%),
-      radial-gradient(circle at 20% 80%, hsl(160 100% 45% / 0.1) 0%, transparent 40%);
+      radial-gradient(circle at 50% 0%, hsl(32 100% 52% / 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, hsl(220 50% 30% / 0.15) 0%, transparent 50%);
     background-attachment: fixed;
+    /* Prevent pull-to-refresh on mobile */
+    overscroll-behavior-y: none; 
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -63,31 +67,49 @@
 
 @layer utilities {
   .glass-panel {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+    @apply bg-card/80 backdrop-blur-xl border border-white/5 shadow-2xl;
   }
   
   .text-glow {
-    text-shadow: 0 0 20px currentColor;
+    text-shadow: 0 0 15px hsl(var(--primary) / 0.6);
   }
 
   .dauber-mark {
-    background: radial-gradient(circle, rgba(255,42,109,1) 0%, rgba(255,42,109,0.85) 60%, rgba(255,42,109,0) 100%);
-    mix-blend-mode: multiply;
+    background: radial-gradient(circle, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.8) 60%, transparent 100%);
+    box-shadow: 0 0 15px hsl(var(--primary) / 0.5);
+  }
+  
+  .ball-gradient {
+    background: radial-gradient(circle at 30% 30%, #fff 0%, hsl(var(--card)) 20%, hsl(var(--background)) 100%);
+    box-shadow: inset -5px -5px 15px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.3);
+  }
+
+  .ball-gradient-active {
+    background: radial-gradient(circle at 30% 30%, #fff 0%, hsl(var(--primary)) 30%, hsl(32 100% 30%) 100%);
+    box-shadow: inset -5px -5px 15px rgba(0,0,0,0.5), 0 0 20px hsl(var(--primary));
   }
   
   /* Modern scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 4px;
+    height: 4px;
   }
   ::-webkit-scrollbar-track {
-    background: rgba(0,0,0,0.2);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary) / 0.5);
+    background: hsl(var(--border));
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--primary));
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
